@@ -33,7 +33,6 @@ struct Region
     void[] available;    // slice of chunk that's available to allocate
 
     enum ChunkSize = 4096 * 1024;
-    enum MaxAllocSize = ChunkSize;
 
     struct RegionPos
     {
@@ -42,6 +41,8 @@ struct Region
     }
 
 public:
+
+    enum MaxAllocSize = ChunkSize;
 
     /******
      * Allocate nbytes. Aborts on failure.

@@ -1382,6 +1382,29 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
         ue = paintTypeOntoLiteralCopy(type, copyLiteral(e2).copy());
         return ue;
     }
+    if (e1.op == EXP.arrayLiteral && t1.nextOf() && t1.nextOf().equals(e2.type))
+    {
+        //  [ e1 ] ~ e2 ----> [ e1, e2 ]
+        // Same as in Cat, which cannot use the region: it also folds constants outside CTFE
+        ArrayLiteralExp ale1 = e1.isArrayLiteralExp();
+        const len = ale1.length;
+        auto elems = ctfeEmplaceExps(len + 1);
+        if (len)
+            (*elems)[0 .. len][] = (*ale1.elements)[];
+        if (ale1.basis)
+        {
+            foreach (ref el; (*elems)[0 .. len])
+            {
+                if (!el)
+                    el = ale1.basis;
+            }
+        }
+        (*elems)[len] = e2;
+        emplaceExp!(ArrayLiteralExp)(&ue, loc, type, elems);
+        if (type.toBasetype().ty == Tsarray)
+            ue.exp().type = e2.type.sarrayOf(len + 1);
+        return ue;
+    }
     ue = Cat(loc, type, e1, e2);
     return ue;
 }
@@ -1614,7 +1637,6 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
     Type elemType = arrayType.next;
     assert(elemType);
     Expression defaultElem = elemType.defaultInitLiteral(loc);
-    auto elements = new Expressions(newlen);
     // Resolve slices
     size_t indxlo = 0;
     if (oldval.op == EXP.slice)
@@ -1659,6 +1681,7 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
     }
     else
     {
+        auto elements = ctfeEmplaceExps(newlen);
         // could be improved by using basis
         if (oldlen != 0)
         {

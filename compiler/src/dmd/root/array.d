@@ -66,6 +66,23 @@ public:
             mem.xfree(_ptr);
     }
 
+    /**
+     * Construct an array of `dim` elements, storage included, in the
+     * `Array.sizeof + dim * T.sizeof` bytes at `p`. It cannot be resized.
+     */
+    extern (D) static Array!T* emplace(void* p, size_t dim) pure nothrow @nogc
+    {
+        auto a = cast(Array!T*)p;
+        a.length = cast(uint)dim;
+        a.allocated = SMALLARRAYCAP;
+        if (dim > SMALLARRAYCAP)
+        {
+            a.allocated = cast(uint)dim;
+            a._ptr = cast(T*)(a + 1);
+        }
+        return a;
+    }
+
     // this is using a template constraint because of ambiguity with this(size_t) when T is
     // int, and c++ header generation doesn't accept wrapping this in static if
     extern(D) this()(T[] elems ...) pure nothrow if (is(T == struct) || is(T == class))

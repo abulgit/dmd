@@ -210,6 +210,21 @@ T ctfeEmplaceExp(T : Expression, Args...)(Args args)
     return cast(T)p;
 }
 
+/*************************************************
+ * Allocate an Expressions in the ctfe region. It cannot be resized.
+ * Params:
+ *      dim = number of elements
+ * Returns:
+ *      allocated Expressions, the elements are not initialized
+ */
+Expressions* ctfeEmplaceExps(size_t dim)
+{
+    const size = Expressions.sizeof + dim * Expression.sizeof;
+    if (mem.isGCEnabled || size > Region.MaxAllocSize)
+        return new Expressions(dim);
+    return Expressions.emplace(ctfeGlobals.region.malloc(size), dim);
+}
+
 // CTFE diagnostic information
 public extern (C++) void printCtfePerformanceStats()
 {
@@ -6911,6 +6926,8 @@ private Expression copyRegionExp(Expression e)
             auto ale = e.isArrayLiteralExp();
             ale.basis = copyRegionExp(ale.basis);
             copyArray(ale.elements);
+            if (ctfeGlobals.region.contains(ale.elements))
+                ale.elements = ale.elements.copy();
             break;
         }
 
