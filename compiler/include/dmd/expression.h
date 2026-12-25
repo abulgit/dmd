@@ -371,6 +371,7 @@ class ArrayLiteralExp final : public Expression
 public:
     OwnedBy ownedByCtfe;
     d_bool onstack;
+    unsigned sharedElements;
     Expression *basis;
     Expressions *elements;
     Expression *lowering;

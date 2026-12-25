@@ -1301,11 +1301,50 @@ bool ctfeCmp(Loc loc, EXP op, Expression e1, Expression e2)
         return intSignedCmp(op, e1.toInteger(), e2.toInteger());
 }
 
+/* Append the element `e2` to a copy of `e1`, an array literal or a slice of one.
+ * The copy gets spare capacity, or it takes over the spare capacity of `e1` and shares its elements.
+ * Returns: false if `e1` or `e2` is something else
+ */
+private bool appendElements(UnionExp* pue, Loc loc, Type type, Expression e1, Expression e2)
+{
+    auto se = e1.isSliceExp();
+    auto ale = (se ? se.e1 : e1).isArrayLiteralExp();
+    if (!ale || !ale.length || ale.basis || !e1.type.toBasetype().nextOf().equals(e2.type))
+        return false;
+    // The GC would run the destructor of Array, and painting inout onto an array literal copies it
+    if (mem.isGCEnabled || ale.type.hasWild())
+        return false;
+
+    const lwr = se ? cast(size_t)se.lwr.toInteger() : 0;
+    const upr = se ? cast(size_t)se.upr.toInteger() : ale.length;
+    auto elements = ale.elements.copyAppend(lwr, upr, (&e2)[0 .. 1]);
+    emplaceExp!(ArrayLiteralExp)(pue, loc, type, elements);
+    if (elements.tdata() == ale.elements.tdata() + lwr)
+    {
+        ale.sharedElements = cast(uint)upr;
+        pue.exp().isArrayLiteralExp().sharedElements = cast(uint)(upr - lwr);
+    }
+    return true;
+}
+
+/// Must be called before ale[index] or a later element is replaced
+void unshareElements(ArrayLiteralExp ale, size_t index)
+{
+    if (index < ale.sharedElements)
+    {
+        ale.elements.unshare();
+        ale.sharedElements = 0;
+    }
+}
+
 UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
 {
+    UnionExp ue;
+    if (appendElements(&ue, loc, type, e1, e2))
+        return ue;
+    e1 = resolveSlice(e1);
     Type t1 = e1.type.toBasetype();
     Type t2 = e2.type.toBasetype();
-    UnionExp ue;
     if (e2.op == EXP.string_ && e1.op == EXP.arrayLiteral && t1.nextOf().isIntegral())
     {
         // [chars] ~ string => string (only valid for CTFE)

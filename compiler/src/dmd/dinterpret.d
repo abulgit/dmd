@@ -3708,7 +3708,8 @@ public:
                         newval = resolveSlice(newval);
                     }
                 }
-                oldval = resolveSlice(oldval);
+                else
+                    oldval = resolveSlice(oldval);
                 const isShiftAssign = e.op == EXP.leftShiftAssign
                     || e.op == EXP.rightShiftAssign
                     || e.op == EXP.unsignedRightShiftAssign;
@@ -4013,6 +4014,7 @@ public:
                 return CTFEExp.cantexp;
             }
 
+            unshareElements(existingAE, index);
             payload = &(*existingAE.elements)[index];
             oldval = *payload;
         }
@@ -4267,6 +4269,7 @@ public:
                 eSink.error(e.loc, "cannot modify read-only constant `%s`", existingAE.toErrMsg());
                 return CTFEExp.cantexp;
             }
+            unshareElements(existingAE, cast(size_t)lowerbound);
 
             if (newval.op == EXP.slice && !isBlockAssignment)
             {

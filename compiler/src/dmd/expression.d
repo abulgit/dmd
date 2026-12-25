@@ -1321,6 +1321,7 @@ extern (C++) final class ArrayLiteralExp : Expression
 {
     OwnedBy ownedByCtfe = OwnedBy.code;
     bool onstack = false;
+    uint sharedElements;        // CTFE: elements[0 .. sharedElements] are also in use by another literal
 
     /** If !is null, elements[] can be sparse and basis is used for the
      * "default" element value. In other words, non-null elements[i] overrides

@@ -325,6 +325,37 @@ public:
         return data;
     }
 
+    /** Make an array of the elements `[lwr .. upr]` followed by `a`.
+     *  If the slice ends this array and there is room for `a`, the new array
+     *  takes over the storage and its spare capacity.
+     */
+    extern (D) Array!T* copyAppend(size_t lwr, size_t upr, T[] a) pure nothrow
+    {
+        auto r = new Array!T();
+        if (upr == length && upr - lwr > SMALLARRAYCAP && allocated - length >= a.length)
+        {
+            r._ptr = _ptr + lwr;
+            r.length = cast(uint)(length - lwr);
+            r.allocated = cast(uint)(allocated - lwr);
+            allocated = length;
+        }
+        else
+        {
+            r.reserve((upr - lwr + a.length) * 3 / 2);
+            r.pushSlice(this[lwr .. upr]);
+        }
+        r.pushSlice(a);
+        return r;
+    }
+
+    /// Move the elements out of storage that is shared by `copyAppend`
+    void unshare() pure nothrow
+    {
+        auto p = cast(T*)mem.xmalloc(allocated * T.sizeof);
+        memcpy(p, _ptr, length * T.sizeof);
+        _ptr = p;
+    }
+
     Array!T* copy() const pure nothrow
     {
         auto a = new Array!T();
