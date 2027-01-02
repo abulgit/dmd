@@ -2331,7 +2331,6 @@ int MachObj_getsegment(const(char)* sectname, const(char)* segname,
             pseg.SDbuf = cast(OutBuffer*) calloc(1, OutBuffer.sizeof);
             if (!pseg.SDbuf)
                 err_nomem();
-            pseg.SDbuf.reserve(4096);
         }
     }
 

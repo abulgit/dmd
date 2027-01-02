@@ -1450,7 +1450,6 @@ static if (1)
             b1 = cast(OutBuffer*) calloc(1, OutBuffer.sizeof);
             if (!b1)
                 err_nomem();
-            b1.reserve(4096);
         }
         pseg.SDbuf = b1;
 
@@ -1468,7 +1467,6 @@ static if (1)
             pseg.SDbuf = cast(OutBuffer*) calloc(1, OutBuffer.sizeof);
             if (!pseg.SDbuf)
                 err_nomem();
-            pseg.SDbuf.reserve(4096);
         }
     }
 

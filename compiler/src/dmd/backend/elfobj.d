@@ -1771,7 +1771,6 @@ private segidx_t elf_addsegment2(IDXSEC shtidx, IDXSYM symidx, IDXSEC relidx)
             pseg.SDbuf = cast(OutBuffer*) calloc(1, OutBuffer.sizeof);
             if (!pseg.SDbuf)
                 err_nomem();
-            pseg.SDbuf.reserve(1024);
         }
     }
     if (pseg.SDrel)
